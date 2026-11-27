@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>РАСЧЕТ СТОИМОСТИ ОКОН ПВХ — Триколория Комфорта</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -128,18 +128,28 @@
                         <option value="черный">черный</option>
                     </select>
                 </div>
-                <!-- Additional Cost -->
+                <!-- Additional Cost Windows -->
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Доп. стоимость (руб)</label>
-                    <input type="number" id="additionalCost" step="1" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base" min="0" placeholder="0">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Доп. стоимость к стоимости окон (руб)</label>
+                    <input type="number" id="additionalCostWindows" step="1" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base" min="0" placeholder="0">
                 </div>
-                <!-- Additional Cost Category -->
+                <!-- Additional Cost Mounting -->
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Доп.стоим.применить к</label>
-                    <select id="additionalCostCategory" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base">
-                        <option value="windows">Стоимость окон</option>
-                        <option value="mounting">Монтаж</option>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Доп. стоимость к стоимости монтажа (руб)</label>
+                    <input type="number" id="additionalCostMounting" step="1" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base" min="0" placeholder="0">
+                </div>
+                <!-- Delivery Option -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Доставка</label>
+                    <select id="deliveryOption" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base">
+                        <option value="yes">Есть</option>
+                        <option value="no">Нет</option>
                     </select>
+                </div>
+                <!-- Discount Percent -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Скидка %</label>
+                    <input type="number" id="discountPercent" step="1" value="0" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brown-dark focus:border-transparent text-base" min="0" max="100" placeholder="0">
                 </div>
             </div>
             <!-- Dimensions Input -->
@@ -152,17 +162,15 @@
                 </div>
                 <div id="dimensionsInputs" class="space-y-4"></div>
             </div>
-            <!-- Download PDF Button -->
-            <div id="pdfDownloadBtnWrapper" class="flex justify-center mt-6 mb-4 no-print hidden">
-                <button id="downloadPdfBtn" class="bg-gradient-to-r from-green-600 to-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg download-btn flex items-center gap-2 text-lg">
-                    📄 Скачать коммерческое предложение (PDF)
-                </button>
-            </div>
         </div>
-
 
         <!-- Results Section -->
         <div id="resultsContainer" class="hidden mt-8">
+            <div class="flex justify-center mb-4 no-print">
+                <button id="downloadPngBtnTop" class="bg-gradient-to-r from-green-600 to-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg download-btn flex items-center gap-2 text-lg">
+                    🖼️ Скачать КП в PNG
+                </button>
+            </div>
             <div id="pdfExportArea" class="pdf-print-area">
                 <div class="bg-light-bg rounded-xl shadow-2xl p-6 border border-gold pdf-rounded-container">
                     <!-- Logo -->
@@ -214,12 +222,17 @@
                     </div>
                 </div>
             </div>
+            <!-- Bottom Download Button -->
+            <div class="flex justify-center mt-6 mb-4 no-print">
+                <button id="downloadPngBtn" class="bg-gradient-to-r from-green-600 to-emerald-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg download-btn flex items-center gap-2 text-lg">
+                    🖼️ Скачать КП в PNG
+                </button>
+            </div>
         </div>
         <div id="noResultsMessage" class="text-center py-8 text-gray-500 bg-white rounded-xl shadow mt-6 no-print">
             <p>Заполните все поля для расчета стоимости</p>
         </div>
     </div>
-
 
     <script>
         // Price Data
@@ -247,7 +260,6 @@
             }
         };
 
-
         const strapPrice = { 'Пенза': 100, 'Другие': 100, 'СПБ': 200 };
         const mountingWoodPrice = { 'Пенза': 600, 'Другие': 700, 'СПБ': 800 };
         const mountingMetalPrice = { 'Пенза': 800, 'Другие': 900, 'СПБ': 900 };
@@ -256,9 +268,7 @@
         const blackColorSurcharge = 50;
         const deliveryPrice = { 'Пенза': 500, 'Другие': 1500, 'СПБ': 1500 };
 
-
         function roundToNearest100(value) { return Math.floor(value / 100) * 100; }
-
 
         // DOM Elements
         const citySelect = document.getElementById('city');
@@ -268,24 +278,22 @@
         const zipperLengthInput = document.getElementById('zipperLength');
         const advancePaidSelect = document.getElementById('advancePaid');
         const colorOptionSelect = document.getElementById('colorOption');
-        const additionalCostInput = document.getElementById('additionalCost');
-        const additionalCostCategorySelect = document.getElementById('additionalCostCategory');
+        const additionalCostWindowsInput = document.getElementById('additionalCostWindows');
+        const additionalCostMountingInput = document.getElementById('additionalCostMounting');
+        const deliveryOptionSelect = document.getElementById('deliveryOption');
+        const discountPercentInput = document.getElementById('discountPercent');
         const dimensionsInputs = document.getElementById('dimensionsInputs');
         const resultsContainer = document.getElementById('resultsContainer');
         const resultsGrid = document.getElementById('resultsGrid');
         const noResultsMessage = document.getElementById('noResultsMessage');
         const infoList = document.getElementById('infoList');
-        const pdfDownloadBtnWrapper = document.getElementById('pdfDownloadBtnWrapper');
-        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
         const qrSection = document.getElementById('qrSection');
         const windowDetailsList = document.getElementById('windowDetailsList');
         const summarySection = document.getElementById('summarySection');
 
-
         function toggleQRCode() {
             advancePaidSelect.value === 'да' ? qrSection.classList.remove('hidden') : qrSection.classList.add('hidden');
         }
-
 
         function createWindowRow(index) {
             const div = document.createElement('div');
@@ -413,7 +421,6 @@
             calculateResults();
         }
 
-
         function getWindowData() {
             const windows = [];
             const count = parseInt(windowCountSelect.value);
@@ -427,7 +434,6 @@
             }
             return windows;
         }
-
 
         function calculateWindowCost(city, window, coefficient, selectedColor) {
             let basePrice = priceData[city]?.[window.film]?.[window.fastening] || 0;
@@ -445,22 +451,21 @@
             return Math.round(cost);
         }
 
-
         function calculateResults() {
             const city = citySelect.value;
             const zipperLength = parseFloat(zipperLengthInput.value) || 0;
             const coefficient = parseFloat(coefficientInput.value) || 1.1;
-            const additionalCost = parseFloat(additionalCostInput.value) || 0;
-            const additionalCostCategory = additionalCostCategorySelect.value;
+            const additionalCostWindows = parseFloat(additionalCostWindowsInput.value) || 0;
+            const additionalCostMounting = parseFloat(additionalCostMountingInput.value) || 0;
+            const deliveryOption = deliveryOptionSelect.value;
+            const discount = parseFloat(discountPercentInput.value) || 0;
             const selectedColor = colorOptionSelect.value;
            
             if (!city) {
                 resultsContainer.classList.add('hidden');
                 noResultsMessage.classList.remove('hidden');
-                pdfDownloadBtnWrapper.classList.add('hidden');
                 return;
             }
-
 
             const windows = getWindowData();
             let allValid = true;
@@ -470,10 +475,8 @@
             if (!allValid) {
                 resultsContainer.classList.add('hidden');
                 noResultsMessage.classList.remove('hidden');
-                pdfDownloadBtnWrapper.classList.add('hidden');
                 return;
             }
-
 
             let totalArea = 0, totalWidth = 0, pvcTotalPrice = 0;
             const windowCosts = [];
@@ -489,44 +492,40 @@
             if (totalArea === 0) {
                 resultsContainer.classList.add('hidden');
                 noResultsMessage.classList.remove('hidden');
-                pdfDownloadBtnWrapper.classList.add('hidden');
                 return;
             }
-
 
             const totalAreaRounded = Math.round(totalArea * 100) / 100;
             const finishedAreaRounded = Math.round((totalAreaRounded * coefficient) * 100) / 100;
            
             let strapCost = 0;
-            const nonEyeletWidth = windows
-                .filter(w => w.fastening !== 'люверсы')
+            let strapQty = 0;
+            // Исправление: если длина молнии > 0, ремешки считаются даже для люверсов
+            const widthForStraps = windows
+                .filter(w => w.fastening !== 'люверсы' || zipperLength > 0)
                 .reduce((sum, w) => sum + w.width, 0);
 
-
-            if (nonEyeletWidth > 0) {
-                const strapQtyRaw = nonEyeletWidth / 0.65;
-                const strapQtyCalculated = Math.round(strapQtyRaw);
-                strapCost = strapQtyCalculated * strapPrice[city];
+            if (widthForStraps > 0) {
+                const strapQtyRaw = widthForStraps / 0.65;
+                strapQty = Math.round(strapQtyRaw);
+                strapCost = strapQty * strapPrice[city];
             }
             
             const zipperCost = Math.round(zipperLength * zipperPrice[city]);
             
-            let adjustedPvcPrice = pvcTotalPrice;
-            let adjustedWoodMounting = Math.round(finishedAreaRounded * mountingWoodPrice[city]);
-            let adjustedMetalMounting = Math.round(finishedAreaRounded * mountingMetalPrice[city]);
+            let adjustedPvcPrice = pvcTotalPrice + additionalCostWindows;
+            let adjustedWoodMounting = Math.round(finishedAreaRounded * mountingWoodPrice[city]) + additionalCostMounting;
+            let adjustedMetalMounting = Math.round(finishedAreaRounded * mountingMetalPrice[city]) + additionalCostMounting;
             
-            if (additionalCostCategory === 'windows') {
-                adjustedPvcPrice += additionalCost;
-            } else if (additionalCostCategory === 'mounting') {
-                adjustedWoodMounting += additionalCost;
-                adjustedMetalMounting += additionalCost;
-            }
-            
-            const preliminaryCost = adjustedPvcPrice + strapCost + zipperCost;
-           
             const minMountingCost = city === 'Пенза' ? 5000 : 10000;
             if (adjustedWoodMounting < minMountingCost) adjustedWoodMounting = minMountingCost;
             if (adjustedMetalMounting < minMountingCost) adjustedMetalMounting = minMountingCost;
+            
+            const baseWindowCost = adjustedPvcPrice;
+            const discountedWindowCost = discount > 0 ? Math.round(baseWindowCost * (1 - discount / 100)) : baseWindowCost;
+            const finalWindowCost = discountedWindowCost;
+            
+            const preliminaryCost = finalWindowCost + strapCost + zipperCost;
            
             const mountType = mountTypeSelect.value;
             let mountingHTML = '';
@@ -557,11 +556,10 @@
                 </div>`;
             }
 
-
             resultsGrid.innerHTML = `
                 <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Общая площадь окон</p><p class="text-xl font-bold text-gold-highlight">${totalAreaRounded} м²</p></div>
                 <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Площадь готового окна</p><p class="text-xl font-bold text-gold-highlight">${finishedAreaRounded} м²</p></div>
-                <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Стоимость ПВХ окон${additionalCostCategory === 'windows' && additionalCost > 0 ? ' (+доп.)' : ''}${selectedColor === 'черный' ? ' (чёрные)' : ''}</p><p class="text-xl font-bold text-gold-highlight">${adjustedPvcPrice.toLocaleString()} руб</p></div>
+                <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Стоимость ПВХ окон${additionalCostWindows > 0 ? ' (+доп.)' : ''}${selectedColor === 'черный' ? ' (чёрные)' : ''}${discount > 0 ? ` (скидка ${discount}%)` : ''}</p><p class="text-xl font-bold text-gold-highlight">${finalWindowCost.toLocaleString()} руб</p></div>
                 <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Стоимость ремешков</p><p class="text-xl font-bold text-gold-highlight">${strapCost.toLocaleString()} руб</p></div>
                 <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Стоимость молнии</p><p class="text-xl font-bold text-gold-highlight">${zipperCost.toLocaleString()} руб</p></div>
                 <div class="bg-light-card p-4 rounded-lg shadow-sm border border-gold result-item"><p class="text-sm text-light-text mb-1">Стоимость без учета монтажа</p><p class="text-xl font-bold text-gold-highlight">${preliminaryCost.toLocaleString()} руб</p></div>
@@ -582,39 +580,80 @@
             
             document.getElementById('zipperLengthDisplay').textContent = `${zipperLength} м`;
             document.getElementById('zipperCostDisplay').textContent = `${zipperCost.toLocaleString()} руб`;
-            const strapQty = nonEyeletWidth > 0 ? Math.round(nonEyeletWidth / 0.65) : 0;
             document.getElementById('strapQtyDisplay').textContent = `${strapQty} шт`;
             document.getElementById('strapCostDisplay').textContent = `${strapCost.toLocaleString()} руб`;
            
             // Summary Section
             summarySection.innerHTML = '';
-            const totalWithDelivery = preliminaryCost + deliveryPrice[city];
+            const deliveryCost = deliveryOption === 'yes' ? deliveryPrice[city] : 0;
+            const deliveryText = deliveryOption === 'yes' ? `${deliveryCost.toLocaleString()} руб` : 'самовывоз';
             
-            let mountingDisplay;
+            let mountingCostValue = 0;
+            let mountingDisplayText = '0 руб';
             if (mountType === 'без монтажа') {
-                mountingDisplay = 'Самомонтаж';
+                mountingDisplayText = 'Самомонтаж';
             } else if (mountType === 'оба') {
-                mountingDisplay = `Дерево: ${adjustedWoodMounting.toLocaleString()} руб / Металл: ${adjustedMetalMounting.toLocaleString()} руб`;
+                mountingDisplayText = `Дерево: ${adjustedWoodMounting.toLocaleString()} руб / Металл: ${adjustedMetalMounting.toLocaleString()} руб`;
+                mountingCostValue = adjustedWoodMounting; 
             } else if (mountType === 'деревянная поверхность') {
-                mountingDisplay = `${adjustedWoodMounting.toLocaleString()} руб`;
-            } else {
-                mountingDisplay = `${adjustedMetalMounting.toLocaleString()} руб`;
+                mountingDisplayText = `${adjustedWoodMounting.toLocaleString()} руб`;
+                mountingCostValue = adjustedWoodMounting;
+            } else if (mountType === 'металлическая поверхность') {
+                mountingDisplayText = `${adjustedMetalMounting.toLocaleString()} руб`;
+                mountingCostValue = adjustedMetalMounting;
             }
-            
+
+            const totalCost = finalWindowCost + strapCost + zipperCost + mountingCostValue + deliveryCost;
+
+            let windowCostHTML = '';
+            if (discount > 0) {
+                windowCostHTML = `
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость окон:</span>
+                    <span class="font-bold text-lg text-[#3E2723] line-through opacity-60">${baseWindowCost.toLocaleString()} руб</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость окон со скидкой ${discount}%:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${finalWindowCost.toLocaleString()} руб</span>
+                </div>`;
+            } else {
+                windowCostHTML = `
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость окон:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${finalWindowCost.toLocaleString()} руб</span>
+                </div>`;
+            }
+
+            if (strapCost > 0) {
+                windowCostHTML += `
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость ремешков:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${strapCost.toLocaleString()} руб</span>
+                </div>`;
+            }
+            if (zipperCost > 0) {
+                windowCostHTML += `
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость молнии:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${zipperCost.toLocaleString()} руб</span>
+                </div>`;
+            }
+
             const summaryDiv = document.createElement('div');
             summaryDiv.className = 'bg-light-card p-4 rounded-lg border-2 border-gold mt-4';
-            summaryDiv.innerHTML = `<div class="text-[#3E2723] text-base space-y-4">
-                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-3">
-                    <span class="font-semibold text-[#3E2723]">Стоимость:</span>
-                    <span class="font-bold text-lg text-[#3E2723]">${preliminaryCost.toLocaleString()} руб</span>
+            summaryDiv.innerHTML = `<div class="text-[#3E2723] text-base space-y-3">
+                ${windowCostHTML}
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Стоимость монтажа${mountType !== 'оба' && mountType !== 'без монтажа' ? ' (' + mountType + ')' : ''}${additionalCostMounting > 0 ? ' (+доп.)' : ''}:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${mountingDisplayText}</span>
                 </div>
-                <div class="flex justify-between items-center border-b border-[#C9A961] pb-3">
-                    <span class="font-bold text-[#3E2723]">Общая стоимость с доставкой:</span>
-                    <span class="font-bold text-lg text-[#3E2723]">${totalWithDelivery.toLocaleString()} руб</span>
+                <div class="flex justify-between items-center border-b border-[#8D6E63] pb-2">
+                    <span class="font-semibold text-[#3E2723]">Доставка:</span>
+                    <span class="font-bold text-lg text-[#3E2723]">${deliveryText}</span>
                 </div>
-                <div class="flex justify-between items-center pt-2">
-                    <span class="font-semibold text-[#3E2723]">Стоимость монтажа${mountType !== 'оба' && mountType !== 'без монтажа' ? ' (' + mountType + ')' : ''}${additionalCostCategory === 'mounting' && additionalCost > 0 ? ' (+доп.)' : ''}:</span>
-                    <span class="font-bold text-lg text-[#3E2723]">${mountingDisplay}</span>
+                <div class="flex justify-between items-center pt-3 border-t-2 border-[#3E2723]">
+                    <span class="font-bold text-xl text-[#3E2723]">ИТОГО ОБЩАЯ СТОИМОСТЬ:</span>
+                    <span class="font-bold text-xl text-[#3E2723]">${totalCost.toLocaleString()} руб</span>
                 </div>
             </div>`;
             summarySection.appendChild(summaryDiv);
@@ -648,42 +687,41 @@
             toggleQRCode();
             resultsContainer.classList.remove('hidden');
             noResultsMessage.classList.add('hidden');
-            pdfDownloadBtnWrapper.classList.remove('hidden');
         }
         
-        function generatePDF() {
+        function generatePNG() {
             const element = document.getElementById('pdfExportArea');
             if (!element) return;
-            const btn = downloadPdfBtn;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '⏳ Генерация PDF...';
-            btn.disabled = true;
+            const btns = document.querySelectorAll('#downloadPngBtn, #downloadPngBtnTop');
+            
+            btns.forEach(btn => {
+                btn.innerHTML = '⏳ Генерация PNG...';
+                btn.disabled = true;
+            });
 
-
-            const opt = {
-                margin: [5, 5, 5, 5],
-                filename: 'Коммерческое_предложение_Триколория_Комфорта.pdf',
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
-                    scale: 2, 
-                    useCORS: true,
-                    logging: false, 
-                    scrollY: 0,
-                    backgroundColor: '#FAF3E8',
-                    allowTaint: true
-                },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-            };
-           
-            html2pdf().set(opt).from(element).save().then(() => {
-                btn.innerHTML = originalText;
-                btn.disabled = false;
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: '#FAF3E8',
+                allowTaint: true
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Коммерческое_предложение_Триколория_Комфорта.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                
+                btns.forEach(btn => {
+                    btn.innerHTML = '🖼️ Скачать КП в PNG';
+                    btn.disabled = false;
+                });
             }).catch(err => {
-                console.error("PDF error:", err);
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-                alert("Ошибка при создании PDF. Попробуйте снова.");
+                console.error("PNG error:", err);
+                btns.forEach(btn => {
+                    btn.innerHTML = '🖼️ Скачать КП в PNG';
+                    btn.disabled = false;
+                });
+                alert("Ошибка при создании PNG. Попробуйте снова.");
             });
         }
        
@@ -716,13 +754,18 @@
         mountTypeSelect.addEventListener('change', calculateResults);
         zipperLengthInput.addEventListener('input', calculateResults);
         colorOptionSelect.addEventListener('change', calculateResults);
-        additionalCostInput.addEventListener('input', calculateResults);
-        additionalCostCategorySelect.addEventListener('change', calculateResults);
+        additionalCostWindowsInput.addEventListener('input', calculateResults);
+        additionalCostMountingInput.addEventListener('input', calculateResults);
+        deliveryOptionSelect.addEventListener('change', calculateResults);
+        discountPercentInput.addEventListener('input', calculateResults);
+        
         advancePaidSelect.addEventListener('change', () => {
             toggleQRCode();
             if (!resultsContainer.classList.contains('hidden')) calculateResults();
         });
-        downloadPdfBtn.addEventListener('click', generatePDF);
+        
+        document.getElementById('downloadPngBtn').addEventListener('click', generatePNG);
+        document.getElementById('downloadPngBtnTop').addEventListener('click', generatePNG);
        
         initializeDimensions();
         document.addEventListener('input', function(e) {
