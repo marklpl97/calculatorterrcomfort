@@ -689,41 +689,42 @@
             noResultsMessage.classList.add('hidden');
         }
         
-        function generatePNG() {
-            const element = document.getElementById('pdfExportArea');
-            if (!element) return;
-            const btns = document.querySelectorAll('#downloadPngBtn, #downloadPngBtnTop');
-            
-            btns.forEach(btn => {
-                btn.innerHTML = '⏳ Генерация PNG...';
-                btn.disabled = true;
-            });
+       function generatePNG() {
+    const element = document.getElementById('pdfExportArea');
+    if (!element) return;
+    const btns = document.querySelectorAll('#downloadPngBtn, #downloadPngBtnTop');
+    
+    btns.forEach(btn => {
+        btn.innerHTML = '⏳ Генерация PNG...';
+        btn.disabled = true;
+    });
 
-            html2canvas(element, {
-                scale: 2,
-                useCORS: true,
-                logging: false,
-                backgroundColor: '#FAF3E8',
-                allowTaint: true
-            }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = 'Коммерческое_предложение_Триколория_Комфорта.png';
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                
-                btns.forEach(btn => {
-                    btn.innerHTML = '🖼️ Скачать КП в PNG';
-                    btn.disabled = false;
-                });
-            }).catch(err => {
-                console.error("PNG error:", err);
-                btns.forEach(btn => {
-                    btn.innerHTML = '🖼️ Скачать КП в PNG';
-                    btn.disabled = false;
-                });
-                alert("Ошибка при создании PNG. Попробуйте снова.");
-            });
-        }
+    html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        imageTimeout: 15000, // Даем 15 секунд на загрузку картинок
+        backgroundColor: '#FAF3E8',
+        logging: false
+    }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'Коммерческое_предложение_Триколория_Комфорта.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        
+        btns.forEach(btn => {
+            btn.innerHTML = '🖼️ Скачать КП в PNG';
+            btn.disabled = false;
+        });
+    }).catch(err => {
+        console.error("PNG error:", err);
+        btns.forEach(btn => {
+            btn.innerHTML = '🖼️ Скачать КП в PNG';
+            btn.disabled = false;
+        });
+        alert("Ошибка при создании PNG. Попробуйте снова.");
+    });
+}
        
         // Event Listeners
         citySelect.addEventListener('change', calculateResults);
